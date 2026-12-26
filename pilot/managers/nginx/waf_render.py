@@ -46,16 +46,13 @@ class ModSecurityRenderer:
         # API paths end in method and document names, such as user_settings.save, not in file extensions.
         r'SecRule REQUEST_FILENAME "@rx ^/api/(?!.*\.\.)" "id:1004,phase:1,pass,nolog,t:none,t:urlDecodeUni,'
         'ctl:ruleRemoveById=920440"',
-        # A form POSTs the whole document as JSON in `doc`. Frappe stores it as data, runs parameterized
-        # queries and is not PHP, so a field value is never run as SQL, a script, a shell command, a file
-        # path or code. A POSTed `doc` skips those injection checks; a GET and every other target keep them.
-        'SecRule REQUEST_METHOD "@streq POST" "id:1005,phase:1,pass,nolog,t:none,'
+        # A form POSTs the whole document in `doc`. Frappe cleans HTML on save and runs parameterized queries, so a
+        # POSTed `doc` skips the SQLi and XSS checks, except where print or email rendering uses it without a save.
+        'SecRule REQUEST_METHOD "@streq POST" "id:1005,phase:1,pass,nolog,t:none,chain"\n'
+        r'    SecRule REQUEST_FILENAME "!@rx \.(?:download_pdf|print_by_server|render_letterhead_for_print'
+        r'|get_html_and_style|get_rendered_raw_commands|get_email_template)$" "t:none,t:urlDecodeUni,'
         "ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:doc,"
-        "ctl:ruleRemoveTargetByTag=attack-xss;ARGS:doc,"
-        "ctl:ruleRemoveTargetByTag=attack-rce;ARGS:doc,"
-        "ctl:ruleRemoveTargetByTag=attack-lfi;ARGS:doc,"
-        "ctl:ruleRemoveTargetByTag=attack-rfi;ARGS:doc,"
-        'ctl:ruleRemoveTargetByTag=attack-injection-php;ARGS:doc"',
+        'ctl:ruleRemoveTargetByTag=attack-xss;ARGS:doc"',
         # Lists ask for all columns with exactly ["*"]. Any other value of `fields` is still checked.
         'SecRule &ARGS:fields "@eq 1" "id:1006,phase:2,pass,nolog,t:none,chain"\n'
         r'    SecRule ARGS:fields "@rx ^\[\x22\*\x22\]$" "t:none,ctl:ruleRemoveTargetById=942100;ARGS:fields"',

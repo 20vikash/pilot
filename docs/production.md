@@ -178,7 +178,7 @@ The WAF also accepts these requests that Frappe itself sends, and keeps all othe
 
 - Realtime messages of `/socket.io/`, which use the content type `text/plain`.
 - Lists that ask for all columns with exactly `fields=["*"]`.
-- The whole document a form POSTs as JSON in `doc`, which skips the injection checks (SQL, XSS, RCE, LFI, RFI and PHP). Frappe stores the document as data and runs parameterized queries, and it is not PHP. So a field value is never run as SQL, a script, a shell command, a file path or code. A GET and every other target still get those checks, so a query-string `doc` is still checked.
+- The whole document a form POSTs as JSON in `doc`, which skips the SQL injection and XSS checks. Frappe runs parameterized queries and cleans HTML when it saves a document, so SQL- or script-like text in a field is not an attack. The print and email endpoints that render a `doc` without saving it, such as `download_pdf` and `get_html_and_style`, keep the checks. A GET and every other argument, header and cookie also keep them.
 - API paths that end in a name with a dot, such as `user_settings.save`.
 
 The `allow_frappe_requests_in_waf` upgrade patch writes these rules on existing production benches with the WAF enabled.
