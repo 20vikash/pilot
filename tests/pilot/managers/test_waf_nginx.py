@@ -231,6 +231,15 @@ def test_cookies_skip_only_the_mongodb_operator_check() -> None:
     assert overrides.count("REQUEST_COOKIES") == 1
 
 
+def test_posted_document_body_skips_injection_checks() -> None:
+    overrides = ModSecurityRenderer.render_overrides(WafConfig(enabled=True))
+
+    # Scoped to POST, so a query-string `doc` keeps its checks.
+    assert 'SecRule REQUEST_METHOD "@streq POST"' in overrides
+    for tag in ("attack-sqli", "attack-xss", "attack-rce", "attack-lfi", "attack-rfi", "attack-injection-php"):
+        assert f"ctl:ruleRemoveTargetByTag={tag};ARGS:doc" in overrides
+
+
 def test_frappe_rest_methods_pass_the_crs_method_policy() -> None:
     overrides = ModSecurityRenderer.render_overrides(WafConfig(enabled=True))
 

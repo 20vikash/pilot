@@ -148,6 +148,12 @@ _FORM = "application/x-www-form-urlencoded"
         ("/socket.io/", {"method": "POST", "content_type": "text/plain"}),
         ("/socket.io/", {"sid": _SQL}),
         ("/login", {"cookie": _POSTHOG}),
+        # A POSTed document body is stored data, not an attack.
+        ("/api/method/frappe.desk.form.save.savedocs", {"method": "POST", "content_type": _FORM, "doc": _SQL}),
+        (
+            "/api/method/frappe.desk.form.save.savedocs",
+            {"method": "POST", "content_type": _FORM, "doc": '{"remarks": "onclick=x; see /etc/passwd; $(id)"}'},
+        ),
     ],
 )
 def test_waf_accepts_frappe_requests(waf_url: str, path: str, options: dict) -> None:
@@ -159,6 +165,8 @@ def test_waf_accepts_frappe_requests(waf_url: str, path: str, options: dict) -> 
     [
         ("/api/resource/User", {"fields": _SQL}),
         ("/api/resource/User", {"other": '["*"]'}),
+        # A non-doc argument, and a query-string `doc`, still get the checks.
+        ("/api/method/frappe.desk.form.save.savedocs", {"method": "POST", "content_type": _FORM, "other": _SQL}),
         ("/api/method/get_result", {"doc": _SQL}),
         ("/api/method/get_result", {"method": "POST", "content_type": "text/plain"}),
         ("/api/%2e%2e/backup.sql", {}),
